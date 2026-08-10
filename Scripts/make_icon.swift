@@ -3,30 +3,11 @@ import AppKit
 let size = 1024
 let image = NSImage(size: NSSize(width: size, height: size))
 image.lockFocus()
+NSGraphicsContext.current?.imageInterpolation = .none
+NSGraphicsContext.current?.cgContext.clear(CGRect(x: 0, y: 0, width: size, height: size))
 
 let ink = NSColor(calibratedRed: 0.067, green: 0.082, blue: 0.18, alpha: 1)
-let panel = NSColor(calibratedRed: 0.106, green: 0.13, blue: 0.26, alpha: 1)
-let lime = NSColor(calibratedRed: 0.72, green: 0.94, blue: 0.24, alpha: 1)
-let green = NSColor(calibratedRed: 0.34, green: 0.79, blue: 0.37, alpha: 1)
-let deep = NSColor(calibratedRed: 0.15, green: 0.53, blue: 0.35, alpha: 1)
-let pit = NSColor(calibratedRed: 0.95, green: 0.56, blue: 0.23, alpha: 1)
-let cream = NSColor(calibratedRed: 1, green: 0.95, blue: 0.76, alpha: 1)
 let pink = NSColor(calibratedRed: 1, green: 0.37, blue: 0.62, alpha: 1)
-let cyan = NSColor(calibratedRed: 0.30, green: 0.89, blue: 0.91, alpha: 1)
-
-ink.setFill()
-NSBezierPath(rect: NSRect(x: 0, y: 0, width: size, height: size)).fill()
-
-panel.setFill()
-NSBezierPath(rect: NSRect(x: 70, y: 70, width: 884, height: 884)).fill()
-pink.setStroke()
-let border = NSBezierPath(rect: NSRect(x: 70, y: 70, width: 884, height: 884))
-border.lineWidth = 24
-border.stroke()
-cyan.setStroke()
-let innerBorder = NSBezierPath(rect: NSRect(x: 104, y: 104, width: 816, height: 816))
-innerBorder.lineWidth = 12
-innerBorder.stroke()
 
 let bodyBounds: [(Int, Int)] = [
     (-1, -1), (-1, -1), (-1, -1),
@@ -119,11 +100,22 @@ func pixelColour(row: Int, column: Int) -> NSColor? {
 
 let columns = 25
 let rows = 29
-let pixel: CGFloat = 26
+let pixel: CGFloat = 28
 let artWidth = pixel * CGFloat(columns)
 let artHeight = pixel * CGFloat(rows)
 let startX = (CGFloat(size) - artWidth) / 2
 let startY = (CGFloat(size) - artHeight) / 2
+let shadowOffset: CGFloat = 14
+
+NSColor.black.withAlphaComponent(0.26).setFill()
+for row in 0..<rows {
+    for column in 0..<columns {
+        guard pixelColour(row: row, column: column) != nil else { continue }
+        let x = startX + CGFloat(column) * pixel + shadowOffset
+        let y = CGFloat(size) - startY - CGFloat(row + 1) * pixel - shadowOffset
+        NSBezierPath(rect: NSRect(x: x, y: y, width: pixel + 1, height: pixel + 1)).fill()
+    }
+}
 
 for row in 0..<rows {
     for column in 0..<columns {

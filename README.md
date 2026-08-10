@@ -8,12 +8,13 @@ The complete dashboard stays hidden until it is needed. Open it to manage tasks,
 
 ## Current release
 
-Version 1.4
+Version 1.5
 
 ## Features
 
 * Transparent floating desktop companion
 * Detailed mid 1990s inspired 16 bit avocado artwork
+* Modern transparent application icon with no background or frame
 * Circular pixel countdown embedded in the avocado pit
 * Animated avocado while an interval is active
 * Compact controls revealed on hover
@@ -168,6 +169,10 @@ The application requests notification permission when alerts are enabled. A syst
 Disabling alerts prevents future notification requests and completion notifications. The visual completion message remains available.
 
 ## Release history
+
+### Version 1.5
+
+Replaced the framed application icon with a transparent, background free pixel avocado and a subtle block shadow that remains legible on light and dark desktops.
 
 ### Version 1.4
 
