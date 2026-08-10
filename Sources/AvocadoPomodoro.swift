@@ -9,6 +9,50 @@ enum FocusPhase: String, Codable {
     case rest
 }
 
+enum CompletionSound: String, CaseIterable, Codable, Identifiable {
+    case neonBrawler
+    case goldenQuest
+    case turboCircuit
+    case pixelChampion
+    case shadowDojo
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .neonBrawler: return "NEON BRAWLER"
+        case .goldenQuest: return "GOLDEN QUEST"
+        case .turboCircuit: return "TURBO CIRCUIT"
+        case .pixelChampion: return "PIXEL CHAMPION"
+        case .shadowDojo: return "SHADOW DOJO"
+        }
+    }
+
+    var description: String {
+        switch self {
+        case .neonBrawler: return "SIDE SCROLLING VICTORY"
+        case .goldenQuest: return "FANTASY HERO FANFARE"
+        case .turboCircuit: return "ARCADE RACING BURST"
+        case .pixelChampion: return "BRIGHT WIN SCREEN"
+        case .shadowDojo: return "NINJA ARCADE STING"
+        }
+    }
+
+    var filename: String {
+        switch self {
+        case .neonBrawler: return "NeonBrawler.wav"
+        case .goldenQuest: return "GoldenQuest.wav"
+        case .turboCircuit: return "TurboCircuit.wav"
+        case .pixelChampion: return "PixelChampion.wav"
+        case .shadowDojo: return "ShadowDojo.wav"
+        }
+    }
+
+    var resourceName: String {
+        String(filename.dropLast(4))
+    }
+}
+
 struct FocusItem: Identifiable, Codable, Equatable {
     var id = UUID()
     var title: String
@@ -24,6 +68,7 @@ private struct SavedFocusData: Codable {
     var sessionsToday: Int
     var sessionDate: String
     var alertsEnabled: Bool
+    var completionSoundID: String?
 }
 
 final class PomodoroState: ObservableObject {
@@ -33,6 +78,7 @@ final class PomodoroState: ObservableObject {
     @Published var restMinutes = 5
     @Published var sessionsToday = 0
     @Published var alertsEnabled = true
+    @Published var completionSound: CompletionSound = .neonBrawler
 
     @Published var phase: FocusPhase = .focus
     @Published var secondsRemaining = 25 * 60
@@ -45,6 +91,7 @@ final class PomodoroState: ObservableObject {
 
     private var timer: Timer?
     private var targetEndDate: Date?
+    private var activeSound: NSSound?
     private let storageKey = "AvocadoFocus.savedData.v1"
 
     private let quotes = [
@@ -169,6 +216,15 @@ final class PomodoroState: ObservableObject {
         save()
     }
 
+    func setCompletionSound(_ sound: CompletionSound) {
+        completionSound = sound
+        save()
+    }
+
+    func previewCompletionSound() {
+        playSound(completionSound)
+    }
+
     func prepareNotifications() {
         requestNotificationPermission()
     }
@@ -247,7 +303,9 @@ final class PomodoroState: ObservableObject {
         showingCelebration = true
         save()
 
-        NSSound(named: NSSound.Name("Glass"))?.play()
+        if alertsEnabled {
+            playSound(completionSound)
+        }
         sendCompletionNotification()
     }
 
@@ -261,9 +319,23 @@ final class PomodoroState: ObservableObject {
         let content = UNMutableNotificationContent()
         content.title = lastCompletedPhase == .focus ? "Focus complete" : "Rest complete"
         content.body = currentQuote
-        content.sound = .default
+        content.sound = UNNotificationSound(
+            named: UNNotificationSoundName(rawValue: completionSound.filename)
+        )
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request)
+    }
+
+    private func playSound(_ sound: CompletionSound) {
+        activeSound?.stop()
+        guard let url = Bundle.main.url(forResource: sound.resourceName, withExtension: "wav"),
+              let player = NSSound(contentsOf: url, byReference: false) else {
+            NSSound(named: NSSound.Name("Glass"))?.play()
+            return
+        }
+        player.volume = 0.72
+        activeSound = player
+        player.play()
     }
 
     private static func dateKey() -> String {
@@ -282,7 +354,8 @@ final class PomodoroState: ObservableObject {
             restMinutes: restMinutes,
             sessionsToday: sessionsToday,
             sessionDate: Self.dateKey(),
-            alertsEnabled: alertsEnabled
+            alertsEnabled: alertsEnabled,
+            completionSoundID: completionSound.rawValue
         )
         if let encoded = try? JSONEncoder().encode(data) {
             UserDefaults.standard.set(encoded, forKey: storageKey)
@@ -301,6 +374,7 @@ final class PomodoroState: ObservableObject {
         focusMinutes = min(120, max(5, saved.focusMinutes))
         restMinutes = min(60, max(1, saved.restMinutes))
         alertsEnabled = saved.alertsEnabled
+        completionSound = saved.completionSoundID.flatMap(CompletionSound.init(rawValue:)) ?? .neonBrawler
         sessionsToday = saved.sessionDate == Self.dateKey() ? saved.sessionsToday : 0
         if selectedItemID == nil || !items.contains(where: { $0.id == selectedItemID }) {
             selectedItemID = items.first?.id
@@ -949,6 +1023,10 @@ private struct SettingsPanel: View {
 
             Rectangle().fill(Color.arcadeMuted.opacity(0.25)).frame(height: 1)
 
+            CompletionSoundSelector()
+
+            Rectangle().fill(Color.arcadeMuted.opacity(0.25)).frame(height: 1)
+
             Button(action: app.toggleAlerts) {
                 HStack {
                     VStack(alignment: .leading, spacing: 3) {
@@ -986,6 +1064,71 @@ private struct SettingsPanel: View {
         }
         .padding(16)
         .pixelPanel(accent: .arcadeLime)
+    }
+}
+
+private struct CompletionSoundSelector: View {
+    @EnvironmentObject private var app: PomodoroState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Text("COMPLETION SOUND")
+                    .font(.system(size: 9, weight: .black, design: .monospaced))
+                    .tracking(1)
+                    .foregroundColor(.arcadeMuted)
+                Spacer()
+                Text("CC0")
+                    .font(.system(size: 8, weight: .black, design: .monospaced))
+                    .foregroundColor(.arcadeCyan)
+            }
+
+            HStack(spacing: 8) {
+                Menu {
+                    ForEach(CompletionSound.allCases) { sound in
+                        Button {
+                            app.setCompletionSound(sound)
+                        } label: {
+                            Text(sound == app.completionSound ? "✓ \(sound.displayName)" : sound.displayName)
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 7) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(app.completionSound.displayName)
+                                .font(.system(size: 9, weight: .black, design: .monospaced))
+                                .tracking(0.5)
+                                .foregroundColor(.arcadeCream)
+                            Text(app.completionSound.description)
+                                .font(.system(size: 7, weight: .bold, design: .monospaced))
+                                .foregroundColor(.arcadeMuted)
+                                .lineLimit(1)
+                        }
+                        Spacer()
+                        Text("▾")
+                            .font(.system(size: 11, weight: .black, design: .monospaced))
+                            .foregroundColor(.arcadeCyan)
+                    }
+                    .padding(.horizontal, 9)
+                    .frame(maxWidth: .infinity, minHeight: 39)
+                    .background(Color.arcadeInk.opacity(0.7))
+                    .overlay(Rectangle().stroke(Color.arcadeCyan.opacity(0.55), lineWidth: 1))
+                }
+                .menuStyle(.borderlessButton)
+                .frame(maxWidth: .infinity)
+
+                Button(action: app.previewCompletionSound) {
+                    Text("▶")
+                        .font(.system(size: 12, weight: .black, design: .monospaced))
+                        .foregroundColor(.arcadeInk)
+                        .frame(width: 39, height: 39)
+                        .background(Color.arcadeCyan)
+                        .overlay(Rectangle().stroke(Color.arcadeCream.opacity(0.7), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .help("Preview selected sound")
+            }
+        }
     }
 }
 

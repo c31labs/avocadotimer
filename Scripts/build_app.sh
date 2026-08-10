@@ -63,6 +63,13 @@ swiftc -swift-version 5 \
 "$BUILD_ROOT/make_icns" "$ICONSET" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
 
 swiftc -swift-version 5 \
+    "$REPO_ROOT/Scripts/make_sounds.swift" \
+    -o "$BUILD_ROOT/make_sounds"
+
+"$BUILD_ROOT/make_sounds" "$BUILD_ROOT/Sounds"
+cp "$BUILD_ROOT/Sounds"/*.wav "$APP_BUNDLE/Contents/Resources/"
+
+swiftc -swift-version 5 \
     -parse-as-library \
     -target "$ARCHITECTURE-apple-macosx13.0" \
     "$REPO_ROOT/Sources/AvocadoPomodoro.swift" \
