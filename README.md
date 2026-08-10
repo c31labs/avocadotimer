@@ -8,7 +8,7 @@ The complete dashboard stays hidden until it is needed. Open it to manage tasks,
 
 ## Current release
 
-Version 1.3
+Version 1.4
 
 ## Features
 
@@ -24,7 +24,9 @@ Version 1.3
 * Pause, resume, reset, and skip controls
 * Daily completed session and focused minute totals
 * Motivational quote after every focus and rest interval
-* Optional macOS notification and sound at interval completion
+* Five selectable original 1990s arcade inspired completion cues
+* Sound preview control inside the dashboard
+* Optional macOS notification and selected sound at interval completion
 * Automatic local persistence using `UserDefaults`
 * No accounts, analytics, network requests, or cloud services
 
@@ -54,7 +56,21 @@ Start or pause the active interval, reset it, skip to the next phase, review the
 
 ### Controls and progress
 
-Adjust focus and rest lengths, review the current day, see completed sessions, inspect the session track, and enable or disable sound and notifications.
+Adjust focus and rest lengths, review the current day, see completed sessions, inspect the session track, choose and preview a completion sound, and enable or disable sound and notifications.
+
+## Completion sound collection
+
+The dashboard offers five original chiptune cues.
+
+* `Neon Brawler`, a side scrolling victory cue
+* `Golden Quest`, a fantasy hero fanfare
+* `Turbo Circuit`, an arcade racing burst
+* `Pixel Champion`, a bright win screen cue
+* `Shadow Dojo`, a ninja arcade sting
+
+These cues were composed specifically for Avocado Focus. They evoke broad arcade genres without copying melodies or recordings from commercial games. The five WAV recordings are released under [Creative Commons CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) and may be reused freely.
+
+![Avocado Focus dashboard with completion sound selector](docs/dashboard-preview.png)
 
 ## Requirements
 
@@ -116,6 +132,7 @@ Scripts/
     test.sh                      Logic verification runner
     make_icon.swift              Procedural 16 bit application icon renderer
     make_icns.swift              Native ICNS container builder
+    make_sounds.swift            Reproducible original chiptune cue generator
 Tests/
     logic_test.swift             Timer and task behaviour verification
 Tools/
@@ -123,9 +140,12 @@ Tools/
     widget_snapshot.swift        Desktop companion visual rendering harness
 docs/
     avocado-focus-preview.png    Current desktop companion preview
+    dashboard-preview.png        Dashboard and completion sound selector preview
 LICENSE                          Complete CC BY-NC-ND 4.0 legal code
 NOTICE.md                        Copyright holder and project licence notice
 ```
+
+The five generated WAV files and their separate CC0 legal code are stored under `Resources/Sounds`.
 
 ## Architecture
 
@@ -148,6 +168,10 @@ The application requests notification permission when alerts are enabled. A syst
 Disabling alerts prevents future notification requests and completion notifications. The visual completion message remains available.
 
 ## Release history
+
+### Version 1.4
+
+Added five selectable original arcade style completion cues, dashboard previews, local sound preference persistence, and custom notification sounds.
 
 ### Version 1.3
 
@@ -174,3 +198,5 @@ This project is licensed under the [Creative Commons Attribution NonCommercial N
 You may share unchanged copies with appropriate attribution. Commercial use is not permitted. Modified versions and adaptations may not be distributed. Review [LICENSE](LICENSE) for the complete legal code and [NOTICE.md](NOTICE.md) for the project specific notice.
 
 This licence intentionally restricts commercial use and distribution of derivative works. Do not redistribute modified source or binaries without separate written permission from the copyright holders.
+
+The five generated WAV recordings under `Resources/Sounds` are an explicit exception. They are dedicated under CC0 1.0 Universal as described in that directory.
